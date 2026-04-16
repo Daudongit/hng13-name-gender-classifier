@@ -5,7 +5,7 @@ import datetime
 import re
 
 app = Flask(__name__)
-CORS(app)  # Enable CORS for all routes
+CORS(app)
 
 GENDERIZE_API_URL = "https://api.genderize.io"
 
@@ -21,8 +21,7 @@ def classify_name():
             "message": "Name parameter is missing or empty"
         }), 400
     
-    # Check if name is a string (not strictly necessary as query params are always strings,
-    # but kept for requirement completeness)
+    # Check if name is a string
     if not isinstance(name, str):
         return jsonify({
             "status": "error",
@@ -32,7 +31,7 @@ def classify_name():
     # Remove leading/trailing whitespace
     name = name.strip()
     
-    # Validate name doesn't contain numbers or special characters (optional but good practice)
+    # Validate name doesn't contain numbers or special characters
     if not re.match(r'^[a-zA-Z\s\-]+$', name):
         return jsonify({
             "status": "error",
@@ -44,7 +43,7 @@ def classify_name():
         response = requests.get(
             GENDERIZE_API_URL,
             params={'name': name},
-            timeout=5  # 5 second timeout
+            timeout=5
         )
         
         # Check if API request was successful
@@ -61,7 +60,7 @@ def classify_name():
             return jsonify({
                 "status": "error",
                 "message": "No prediction available for the provided name"
-            }), 404  # Using 404 as it's a "not found" situation
+            }), 404
         
         # Extract and process data
         gender = data['gender']
@@ -108,19 +107,20 @@ def classify_name():
             "message": f"Internal server error: {str(e)}"
         }), 500
 
-@app.errorhandler(404)
-def not_found(error):
+@app.route('/', methods=['GET'])
+def home():
     return jsonify({
-        "status": "error",
-        "message": "Endpoint not found"
-    }), 404
+        "status": "success",
+        "message": "Name Gender Classifier API is running",
+        "endpoints": {
+            "classify": "/api/classify?name={name}"
+        }
+    })
 
-@app.errorhandler(500)
-def internal_error(error):
-    return jsonify({
-        "status": "error",
-        "message": "Internal server error"
-    }), 500
+# Vercel requires this handler
+def handler(event, context):
+    return app
 
+# For local testing
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=False)
+    app.run(host='0.0.0.0', port=5000)
